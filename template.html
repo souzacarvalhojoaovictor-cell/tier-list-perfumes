@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf7f1">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Perfumes">
+<title>Tier List de Perfumes</title>
+<style>
+:root {
+  --ouro: #a8894f; --ouro-escuro: #7d6335; --tinta: #2e2920; --suave: #6f6656;
+  --fundo: #faf7f1; --linha: #e6dcc8;
+  --serif: Georgia, "Noto Serif", "Times New Roman", serif;
+  --sans: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  --etiqueta: 40px; --vao: 5px;
+  /* 5 cards por linha dentro da faixa */
+  --card: min(84px, calc((100vw - var(--etiqueta) - 16px - 7 * var(--vao)) / 5));
+  --card-alt: calc(var(--card) + 27px);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--fundo); color: var(--tinta); font-family: var(--sans);
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ouro-escuro); outline-offset: 2px; }
+
+.app {
+  height: 100vh; height: 100dvh; max-width: 560px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+@media (min-width: 560px) { :root { --card: 84px; } }
+
+header { flex: none; padding: 10px 8px 8px; text-align: center; }
+h1 { font: 400 25px/1.15 var(--serif); }
+.acoes { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.btn {
+  min-height: 36px; padding: 0 16px; border: 1px solid var(--ouro); border-radius: 18px;
+  background: transparent; color: var(--ouro-escuro); font-size: 14px;
+}
+.btn.cheio { background: var(--ouro-escuro); border-color: var(--ouro-escuro); color: #fff; }
+.btn:active { opacity: .7; }
+
+/* ---------- faixas ---------- */
+.faixas {
+  flex: 1 1 0; min-height: 0; margin: 0 8px; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; background: #fff;
+  border: 1px solid var(--linha); border-radius: 8px;
+}
+.faixa { flex: 1 0 auto; min-height: 40px; display: flex; border-top: 1px solid var(--linha); }
+.faixa:first-child { border-top: 0; }
+.etiqueta {
+  flex: none; width: var(--etiqueta); display: grid; place-items: center;
+  font: 400 22px/1 var(--serif); background: var(--cor); color: var(--tinta);
+}
+.zona { position: relative; }
+.faixa .zona {
+  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-content: center;
+  gap: var(--vao); padding: var(--vao); transition: background-color .12s;
+}
+.faixa.alvo .zona {
+  background: color-mix(in srgb, var(--cor) 38%, #fff);
+  box-shadow: inset 0 0 0 2px var(--ouro);
+}
+
+/* ---------- bandeja ---------- */
+.bandeja { flex: none; margin-top: 8px; background: #f1eadc; border-top: 1px solid var(--ouro); padding-bottom: env(safe-area-inset-bottom); }
+.bandeja.alvo { background: #e9dcbf; box-shadow: inset 0 0 0 2px var(--ouro); }
+.bandeja h2 { font: 400 14px/1 var(--serif); color: var(--suave); padding: 8px 10px 0; }
+.bandeja .zona {
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--linhas, 2), var(--card-alt));
+  grid-auto-columns: var(--card); justify-content: start; gap: var(--vao);
+  padding: 7px 8px 9px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.bandeja .zona::-webkit-scrollbar { display: none; }
+.vazia { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); font-size: 14px; }
+
+/* ---------- card ---------- */
+.card {
+  position: relative; width: var(--card); height: var(--card-alt); padding: 3px 1px 0;
+  display: flex; flex-direction: column; align-items: center;
+  background: #fff; border: 1px solid var(--linha); border-radius: 6px;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+}
+.card img { width: 100%; height: calc(var(--card) - 6px); object-fit: contain; pointer-events: none; }
+.card span {
+  flex: 1; width: 100%; display: grid; place-items: center; pointer-events: none;
+  font-size: min(10px, 2.5vw); line-height: 1.1; text-align: center; overflow-wrap: anywhere;
+}
+.card.pego { border-color: var(--ouro); box-shadow: 0 2px 8px #7d633566; }
+.card.origem { opacity: .25; }
+.fantasma {
+  position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none;
+  border-color: var(--ouro); box-shadow: 0 8px 20px #4a391a59; will-change: transform;
+}
+.marca {
+  position: fixed; z-index: 9; pointer-events: none; border-radius: 2px;
+  background: var(--ouro-escuro); display: none;
+}
+
+/* ---------- janelas ---------- */
+dialog {
+  margin: auto; padding: 20px; width: min(320px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+  border: 1px solid var(--ouro); border-radius: 12px; background: #fff; color: var(--tinta);
+  text-align: center; overflow-y: auto;
+}
+dialog::backdrop { background: #2e292099; }
+dialog h3 { font: 400 22px/1.2 var(--serif); overflow-wrap: anywhere; }
+dialog p { color: var(--suave); font-size: 15px; line-height: 1.4; margin-top: 4px; }
+dialog .acoes { margin-top: 16px; flex-wrap: wrap; }
+dialog .btn { min-height: 42px; border-radius: 21px; text-decoration: none; display: inline-grid; place-items: center; }
+#dPerfume img { display: block; margin: 0 auto 14px; height: min(300px, 48vh); max-width: 100%; object-fit: contain; }
+#dImagem { width: min(440px, calc(100vw - 24px)); }
+#dImagem img { width: 100%; margin-top: 12px; border: 1px solid var(--linha); -webkit-touch-callout: default; }
+
+.aviso {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20;
+  width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px;
+  background: var(--tinta); color: #fff; font-size: 14px; line-height: 1.35;
+}
+[hidden] { display: none !important; }
+
+/* tela baixa: título e botões na mesma linha */
+@media (max-height: 640px) {
+  header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; }
+  h1 { font-size: 18px; text-align: left; } header .acoes { margin: 0; gap: 6px; }
+  header .btn { min-height: 34px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+}
+/* celular deitado */
+@media (max-height: 500px) {
+  .app { max-width: none; } :root { --card: 60px; }
+  .bandeja .zona { grid-template-rows: var(--card-alt); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Tier List de Perfumes</h1>
+    <div class="acoes">
+      <button class="btn" id="bReiniciar">Reiniciar</button>
+      <button class="btn cheio" id="bSalvar">Salvar imagem</button>
+    </div>
+  </header>
+  <main class="faixas" id="faixas"></main>
+  <section class="bandeja" id="bandeja">
+    <h2 id="contagem"></h2>
+    <div class="zona" data-zona="0"></div>
+  </section>
+</div>
+
+<div class="marca" id="marca"></div>
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<dialog id="dPerfume">
+  <img alt=""><h3></h3><p></p>
+  <div class="acoes"><button class="btn" data-fechar>Fechar</button></div>
+</dialog>
+<dialog id="dReiniciar">
+  <h3>Reiniciar a tier list?</h3>
+  <p>Todos os perfumes voltam para a bandeja.</p>
+  <div class="acoes">
+    <button class="btn" data-fechar>Cancelar</button>
+    <button class="btn cheio" id="bConfirma">Reiniciar</button>
+  </div>
+</dialog>
+<dialog id="dImagem">
+  <h3>Sua tier list</h3>
+  <p>Se o botão não funcionar, segure o dedo na imagem para salvar.</p>
+  <img alt="Imagem da tier list">
+  <div class="acoes">
+    <button class="btn" data-fechar>Fechar</button>
+    <button class="btn" id="bCompartilhar" hidden>Compartilhar</button>
+    <a class="btn cheio" id="bBaixar" download="tier-list-perfumes.png">Baixar PNG</a>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const PERFUMES = /*__PERFUMES__*/[];
+const CORES = ["#6cc079", "#9fce6b", "#cfda68", "#f5d765", "#f5b45f", "#ef8f5c", "#e56b62"];
+const CHAVE = "tier-list-perfumes-v1";
+const $ = s => document.querySelector(s);
+const porId = new Map(PERFUMES.map(p => [p.id, p]));
+
+/* ---------- estado: zonas[0] = bandeja, zonas[1..7] = faixas ---------- */
+let zonas = carregar();
+
+function vazio() { return [PERFUMES.map(p => p.id), [], [], [], [], [], [], []]; }
+
+function carregar() {
+  let salvo = null;
+  try { salvo = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+  if (!Array.isArray(salvo) || salvo.length !== 8) return vazio();
+  // ignora ids desconhecidos/repetidos; perfumes novos entram na bandeja
+  const vistos = new Set();
+  const z = salvo.map(l => (Array.isArray(l) ? l : []).filter(id =>
+    porId.has(id) && !vistos.has(id) && vistos.add(id)));
+  for (const p of PERFUMES) if (!vistos.has(p.id)) z[0].push(p.id);
+  return z;
+}
+
+let avisouSalvar = false;
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify(zonas)); }
+  catch (e) {
+    if (!avisouSalvar) avisar("Este navegador não deixa guardar o progresso. Salve a imagem antes de fechar.");
+    avisouSalvar = true;
+  }
+}
+
+let tAviso;
+function avisar(txt) {
+  $("#aviso").textContent = txt; $("#aviso").hidden = false;
+  clearTimeout(tAviso); tAviso = setTimeout(() => $("#aviso").hidden = true, 4500);
+}
+
+/* ---------- montagem da tela ---------- */
+CORES.forEach((cor, i) => {
+  const f = document.createElement("section");
+  f.className = "faixa"; f.style.setProperty("--cor", cor);
+  f.setAttribute("aria-label", "Faixa " + (i + 1));
+  f.innerHTML = `<div class="etiqueta">${i + 1}</div><div class="zona" data-zona="${i + 1}"></div>`;
+  $("#faixas").append(f);
+});
+const areaFaixas = $("#faixas"), bandeja = $("#bandeja"), marca = $("#marca");
+const elZonas = [...document.querySelectorAll(".zona")].sort((a, b) => a.dataset.zona - b.dataset.zona);
+const rolo = elZonas[0];
+const caixas = elZonas.map((z, i) => i ? z.parentElement : bandeja);
+
+const cards = new Map(PERFUMES.map(p => {
+  const c = document.createElement("button");
+  c.type = "button"; c.className = "card"; c.dataset.id = p.id;
+  const img = new Image(); img.src = p.img; img.alt = ""; img.draggable = false;
+  const nome = document.createElement("span"); nome.textContent = p.name;
+  c.append(img, nome);
+  return [p.id, c];
+}));
+
+function desenhar() {
+  zonas.forEach((ids, i) => elZonas[i].replaceChildren(...ids.map(id => cards.get(id))));
+  const n = zonas[0].length;
+  $("#contagem").textContent = n ? `Para classificar: ${n}` : "Bandeja";
+  bandeja.style.setProperty("--linhas", n > 5 ? 2 : 1);
+  if (!n) {
+    const v = document.createElement("div");
+    v.className = "vazia"; v.textContent = "Tudo classificado!";
+    rolo.append(v);
+  }
+}
+desenhar();
+
+/* ---------- arrastar (Pointer Events) ----------
+   Mover o dedo já arrasta o card. Única exceção: deslizar na horizontal sobre a
+   bandeja rola a bandeja (segurar o card um instante arrasta em qualquer direção). */
+const FOLGA = 8, ESPERA = 220;
+let g = null;          // gesto em andamento
+let engolirClique = false, inercia = 0;
+
+document.addEventListener("pointerdown", e => {
+  if (g) return;
+  cancelAnimationFrame(inercia);
+  engolirClique = false;
+  const card = e.target.closest(".card");
+  if (!card || e.button !== 0) return;
+  g = { card, id: card.dataset.id, pid: e.pointerId, modo: "espera",
+        x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+        naBandeja: card.parentElement === rolo, segurou: false };
+  const deste = g;
+  g.timer = setTimeout(() => {
+    if (g === deste && g.modo === "espera") { g.segurou = true; card.classList.add("pego"); }
+  }, ESPERA);
+  try { card.setPointerCapture(e.pointerId); } catch (_) {}
+});
+
+document.addEventListener("pointermove", e => {
+  if (!g || e.pointerId !== g.pid) return;
+  g.x = e.clientX; g.y = e.clientY;
+  if (g.modo === "espera") {
+    const dx = Math.abs(g.x - g.x0), dy = Math.abs(g.y - g.y0);
+    if (Math.hypot(dx, dy) < FOLGA) return;
+    const rolavel = rolo.scrollWidth > rolo.clientWidth + 1;
+    if (g.naBandeja && !g.segurou && rolavel && dx > dy * 1.5) {
+      g.modo = "rolar"; g.scroll0 = rolo.scrollLeft; g.vel = 0; g.ux = g.x; g.ut = e.timeStamp;
+    } else comecar();
+  }
+  if (g.modo === "rolar") {
+    // o dedo saiu da bandeja para cima: a intenção era arrastar
+    if (g.y < bandeja.getBoundingClientRect().top) comecar();
+    else {
+      rolo.scrollLeft = g.scroll0 - (g.x - g.x0);
+      const dt = e.timeStamp - g.ut;
+      if (dt > 0) { g.vel = .6 * (g.x - g.ux) / dt + .4 * g.vel; g.ux = g.x; g.ut = e.timeStamp; }
+    }
+  }
+  if (g.modo === "arrastar") posicionar();
+});
+
+document.addEventListener("pointerup", e => {
+  if (!g || e.pointerId !== g.pid) return;
+  // O popup abre aqui, e não no click: logo após um arraste o navegador pode
+  // não emitir o click. Se ele vier, é engolido para não fechar o popup.
+  engolirClique = true;
+  if (g.modo === "espera") { const id = g.id; encerrar(); abrirPerfume(id); return; }
+  if (g.modo === "arrastar") {
+    g.x = e.clientX; g.y = e.clientY; posicionar();
+    if (g.destino) {
+      const { zona, indice } = g.destino;
+      zonas = zonas.map(l => l.filter(id => id !== g.id));
+      zonas[zona].splice(indice, 0, g.id);
+      const rolagem = rolo.scrollLeft;
+      encerrar(); desenhar(); rolo.scrollLeft = rolagem; salvar();
+      return;
+    }
+  } else if (g.modo === "rolar" && e.timeStamp - g.ut < 60) deslizar(g.vel);
+  encerrar();
+});
+document.addEventListener("pointercancel", e => { if (g && e.pointerId === g.pid) encerrar(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest(".card")) e.preventDefault(); });
+document.addEventListener("dragstart", e => e.preventDefault());
+
+function comecar() {
+  g.modo = "arrastar";
+  const r = g.card.getBoundingClientRect();
+  // após rolar a bandeja o card já não está sob o ponto inicial; centraliza no dedo
+  g.dx = Math.min(Math.max(g.x0 - r.left, 0), r.width);
+  g.dy = Math.min(Math.max(g.y0 - r.top, 0), r.height);
+  g.fantasma = g.card.cloneNode(true);
+  g.fantasma.classList.remove("pego");
+  g.fantasma.classList.add("fantasma");
+  g.fantasma.tabIndex = -1; g.fantasma.setAttribute("aria-hidden", "true");
+  document.body.append(g.fantasma);
+  g.card.classList.remove("pego"); g.card.classList.add("origem");
+  requestAnimationFrame(rolarNasBordas);
+}
+
+function encerrar() {
+  if (!g) return;
+  clearTimeout(g.timer);
+  g.card.classList.remove("pego", "origem");
+  if (g.fantasma) g.fantasma.remove();
+  caixas.forEach(c => c.classList.remove("alvo"));
+  marca.style.display = "none";
+  g = null;
+}
+
+function posicionar() {
+  g.fantasma.style.transform = `translate(${g.x - g.dx}px, ${g.y - g.dy - 8}px) scale(1.1)`;
+  const zona = zonaSob(g.y);
+  caixas.forEach((c, i) => c.classList.toggle("alvo", i === zona));
+  if (zona === null) { g.destino = null; marca.style.display = "none"; return; }
+  const outros = zonas[zona].filter(id => id !== g.id).map(id => cards.get(id).getBoundingClientRect());
+  const indice = zona ? indiceEmLinhas(outros) : indiceEmColunas(outros);
+  g.destino = { zona, indice };
+  mostrarMarca(zona, outros, indice);
+}
+
+function zonaSob(y) {
+  if (y >= bandeja.getBoundingClientRect().top) return 0;
+  const a = areaFaixas.getBoundingClientRect();
+  if (y < a.top) return null;               // soltou no cabeçalho: volta pro lugar
+  y = Math.min(y, a.bottom - 1);
+  for (let i = 1; i <= 7; i++) if (y < caixas[i].getBoundingClientRect().bottom) return i;
+  return 7;
+}
+
+// faixas: leitura da esquerda para a direita, quebrando linha
+function indiceEmLinhas(rs) {
+  if (!rs.length) return 0;
+  const y = Math.max(rs[0].top, Math.min(g.y, rs[rs.length - 1].bottom - 1));
+  return rs.filter(r => y >= r.bottom || (y >= r.top && g.x > r.left + r.width / 2)).length;
+}
+// bandeja: preenchida coluna por coluna
+function indiceEmColunas(rs) {
+  if (!rs.length) return 0;
+  const x = Math.max(rs[0].left, g.x);
+  return rs.filter(r => x >= r.right || (x >= r.left && g.y > r.top + r.height / 2)).length;
+}
+
+function mostrarMarca(zona, rs, i) {
+  const s = marca.style;
+  if (!rs.length) { s.display = "none"; return; }
+  let x, y, w, h;
+  if (zona) {
+    // depois do anterior quando o dedo está na linha dele; senão, antes do próximo
+    const ant = rs[i - 1], prox = rs[i];
+    const r = ant && (!prox || (prox.top !== ant.top && g.y < ant.bottom)) ? ant : prox;
+    x = r === ant ? r.right + 1 : r.left - 4; y = r.top; w = 3; h = r.height;
+    const a = areaFaixas.getBoundingClientRect();
+    const topo = Math.max(y, a.top), base = Math.min(y + h, a.bottom);
+    y = topo; h = Math.max(0, base - topo);
+  } else {
+    const r = rs[i] || rs[i - 1];
+    x = r.left; y = rs[i] ? r.top - 4 : r.bottom + 1; w = r.width; h = 3;
+  }
+  Object.assign(s, { display: "block", left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+}
+
+// segurar o card perto da borda rola as faixas (vertical) ou a bandeja (horizontal)
+function rolarNasBordas() {
+  if (!g || g.modo !== "arrastar") return;
+  const forca = d => Math.max(0, Math.min(1, d / 40)) * 9;
+  const a = areaFaixas.getBoundingClientRect(), b = bandeja.getBoundingClientRect();
+  let el = null, prop, passo = 0;
+  if (g.y < b.top) {
+    el = areaFaixas; prop = "scrollTop";
+    passo = forca(g.y - (a.bottom - 40)) - forca(a.top + 40 - g.y);
+  } else {
+    el = rolo; prop = "scrollLeft";
+    passo = forca(g.x - (b.right - 40)) - forca(b.left + 40 - g.x);
+  }
+  if (passo) {
+    const antes = el[prop]; el[prop] += passo;
+    if (el[prop] !== antes) posicionar();
+  }
+  requestAnimationFrame(rolarNasBordas);
+}
+
+function deslizar(vel) {
+  let t = performance.now();
+  (function passo(agora) {
+    const dt = Math.max(0, Math.min(32, agora - t)); t = agora;
+    rolo.scrollLeft -= vel * dt; vel *= Math.pow(.996, dt);
+    if (Math.abs(vel) > .03) inercia = requestAnimationFrame(passo);
+  })(t);
+}
+rolo.addEventListener("wheel", e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rolo.scrollLeft += e.deltaY; e.preventDefault(); }
+}, { passive: false });
+
+/* ---------- janelas ---------- */
+function abrirPerfume(id) {
+  const p = porId.get(id), d = $("#dPerfume");
+  if (d.open) return;
+  d.querySelector("img").src = p.img; d.querySelector("img").alt = p.name;
+  d.querySelector("h3").textContent = p.name; d.querySelector("p").textContent = p.brand;
+  d.showModal();
+}
+document.addEventListener("click", e => {
+  if (engolirClique && e.detail !== 0) {   // detail 0 = teclado
+    engolirClique = false; e.preventDefault(); e.stopPropagation();
+  }
+}, true);
+document.addEventListener("click", e => {
+  const card = e.target.closest(".card");
+  if (card) abrirPerfume(card.dataset.id);
+  else if (e.target.closest("[data-fechar]")) e.target.closest("dialog").close();
+  else if (e.target.nodeName === "DIALOG") {
+    const r = e.target.getBoundingClientRect();   // toque fora da janela
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close();
+  }
+});
+$("#bReiniciar").onclick = () => $("#dReiniciar").showModal();
+$("#bConfirma").onclick = () => {
+  zonas = vazio(); desenhar(); salvar();
+  rolo.scrollLeft = 0; areaFaixas.scrollTop = 0;
+  $("#dReiniciar").close();
+};
+
+/* ---------- exportar PNG ---------- */
+function quebrar(c, texto, largura) {
+  const linhas = [];
+  let atual = "";
+  for (const p of texto.split(" ")) {
+    const t = atual ? atual + " " + p : p;
+    if (atual && c.measureText(t).width > largura) { linhas.push(atual); atual = p; } else atual = t;
+  }
+  linhas.push(atual);
+  if (linhas.length > 2) linhas.splice(1, linhas.length, linhas.slice(1).join(" "));
+  return linhas.map(l => {
+    if (c.measureText(l).width <= largura) return l;
+    while (l && c.measureText(l + "…").width > largura) l = l.slice(0, -1);
+    return l + "…";
+  });
+}
+
+async function gerarCanvas() {
+  const L = 1080, M = 36, ET = 110, V = 12, N = 5, TOPO = 140;
+  const cw = Math.floor((L - 2 * M - ET - V * (N + 1)) / N), foto = 190, ch = foto + 66;
+  const alturas = zonas.slice(1).map(l => {
+    const linhas = Math.ceil(l.length / N);
+    return linhas ? linhas * ch + (linhas + 1) * V : 120;
+  });
+  const cv = document.createElement("canvas");
+  cv.width = L; cv.height = TOPO + alturas.reduce((a, b) => a + b, 0) + M;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#faf7f1"; c.fillRect(0, 0, cv.width, cv.height);
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = "#2e2920"; c.font = '58px Georgia, "Noto Serif", serif';
+  c.fillText("Tier List de Perfumes", L / 2, TOPO / 2 + 2);
+
+  let y = TOPO;
+  for (let i = 0; i < 7; i++) {
+    const h = alturas[i];
+    c.fillStyle = "#fff"; c.fillRect(M, y, L - 2 * M, h);
+    c.fillStyle = CORES[i]; c.fillRect(M, y, ET, h);
+    c.fillStyle = "#2e2920"; c.font = '56px Georgia, "Noto Serif", serif';
+    c.fillText(i + 1, M + ET / 2, y + h / 2);
+    for (const [k, id] of zonas[i + 1].entries()) {
+      const p = porId.get(id), img = cards.get(id).querySelector("img");
+      try { await img.decode(); } catch (e) {}
+      const x = M + ET + V + (k % N) * (cw + V), cy = y + V + Math.floor(k / N) * (ch + V);
+      const s = Math.min((cw - 8) / img.naturalWidth, (foto - 8) / img.naturalHeight);
+      const w = img.naturalWidth * s, a = img.naturalHeight * s;
+      c.drawImage(img, x + (cw - w) / 2, cy + 4 + (foto - 8 - a) / 2, w, a);
+      c.strokeStyle = "#e6dcc8"; c.lineWidth = 2; c.strokeRect(x, cy, cw, ch);
+      c.fillStyle = "#2e2920"; c.font = "23px system-ui, -apple-system, Roboto, sans-serif";
+      const ls = quebrar(c, p.name, cw - 12);
+      ls.forEach((t, j) => c.fillText(t, x + cw / 2, cy + foto + 31 + (j - (ls.length - 1) / 2) * 26));
+    }
+    c.strokeStyle = "#a8894f"; c.lineWidth = 2; c.strokeRect(M, y, L - 2 * M, h);
+    y += h;
+  }
+  return cv;
+}
+
+let arquivo = null, gerando = false;
+$("#bSalvar").onclick = async () => {
+  if (gerando) return;
+  if (!zonas.slice(1).some(l => l.length)) return avisar("Coloque pelo menos um perfume em uma faixa primeiro.");
+  gerando = true;
+  try {
+    const cv = await gerarCanvas();
+    const url = cv.toDataURL("image/png");
+    const bin = atob(url.split(",")[1]);
+    const blob = new Blob([Uint8Array.from(bin, ch => ch.charCodeAt(0))], { type: "image/png" });
+    if ($("#bBaixar").href) URL.revokeObjectURL($("#bBaixar").href);
+    $("#bBaixar").href = URL.createObjectURL(blob);
+    $("#dImagem img").src = url;
+    let pode = false;
+    try {
+      arquivo = new File([blob], "tier-list-perfumes.png", { type: "image/png" });
+      pode = !!navigator.canShare && navigator.canShare({ files: [arquivo] });
+    } catch (e) {}
+    $("#bCompartilhar").hidden = !pode;
+    // no app da tela de início do iPhone, baixar abriria uma tela sem botão de voltar
+    $("#bBaixar").hidden = pode && navigator.standalone === true;
+    $("#dImagem").showModal();
+  } catch (e) { avisar("Não foi possível gerar a imagem neste navegador."); }
+  gerando = false;
+};
+$("#bCompartilhar").onclick = async () => {
+  try { await navigator.share({ files: [arquivo] }); }
+  catch (e) { if (e.name !== "AbortError") avisar("Não deu para compartilhar. Segure o dedo na imagem para salvar."); }
+};
+
+/* ---------- offline (só quando aberto por um link) ---------- */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
